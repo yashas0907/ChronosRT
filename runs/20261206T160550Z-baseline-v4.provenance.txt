@@ -1,0 +1,13 @@
+host_utc=2026-12-06T16:05:57.2789832Z
+environment=vm
+vm_platform=VirtualBox (mkqnximage --type=vbox)
+chronosrt_commit=63e4a21
+jsonl_sha256=0f11b5361e34885a255107d60b3970b52ab0ba8dd83a407a4fceae42e254fa22
+target_binary_sha256=569d79d81a7c02b8ccf55b88a4922f578c207893fceece3505ce82ba9c8a0a28
+agent_build_commit=63e4a21d76ef
+agent_command=/data/chronosrt/chronos-agent --engine=pulse --workload=cpu --param=20000 --period-us=1000 --deadline-us=1000 --iterations=5000 --warmup=100 --priority=50 --environment=vm --label=baseline-v4 --run-id=20261206T160550Z-baseline-v4 --out=/data/chronosrt/20261206T160550Z-baseline-v4.jsonl
+agent_version=0.3.1
+target_uname=QNX chronos-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+local_binary_sha256=569d79d81a7c02b8ccf55b88a4922f578c207893fceece3505ce82ba9c8a0a28
+target_ip=192.168.56.101
+agent_exit=0

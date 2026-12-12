@@ -1,0 +1,9 @@
+host_utc=2026-12-06T15:42:56.6825978Z
+environment=vm
+vm_platform=VirtualBox (mkqnximage --type=vbox)
+chronosrt_commit=918773e
+jsonl_sha256=27650a550995379dfba84e1490cc07b287373e8bf486c214fb2f1e7ecf099dcb
+target_ip=192.168.56.101
+agent_exit=0
+agent_command=/data/chronosrt/chronos-agent --engine=nanosleep --workload=cpu --param=20000 --period-us=1000 --iterations=200 --warmup=20 --environment=vm --label=diag-nanosleep --run-id=20261206T154255Z-diag-nanosleep --out=/data/chronosrt/20261206T154255Z-diag-nanosleep.jsonl
+target_uname=QNX chronos-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64

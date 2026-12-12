@@ -1,0 +1,28 @@
+[project]
+name = "chronosrt"
+version = "0.1.0"
+description = "ChronosRT host tools: ingest QNX timing telemetry, compute statistics, detect deadline regressions."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+chronos = "chronosrt.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chronosrt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

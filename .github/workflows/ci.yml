@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent-sim:
+    name: Agent unit tests (POSIX simulator build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run test_core
+        working-directory: agent
+        run: |
+          make sim
+          ./build/sim/test_core
+
+  backend:
+    name: Backend tests, evidence check and deadline gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: host/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+      - name: Re-verify the hashes and provenance of every QNX run
+        run: uv run chronos verify ../../runs/*.jsonl
+      - name: Gate an identical repeat (must PASS)
+        run: uv run chronos gate ../../runs/20261206T160550Z-baseline-v4.jsonl ../../runs/20261206T160557Z-baseline-v4-repeat.jsonl
+      - name: Gate the heavier candidate (must be rejected with exit 1)
+        run: |
+          set +e
+          uv run chronos gate ../../runs/20261206T160550Z-baseline-v4.jsonl ../../runs/20261206T160604Z-candidate-v4.jsonl \
+            --aa ../../runs/20261206T160557Z-baseline-v4-repeat.jsonl --report gate.md --junit junit.xml
+          code=$?
+          cat gate.md >> "$GITHUB_STEP_SUMMARY"
+          test "$code" -eq 1
+
+  dashboard:
+    name: Dashboard tests and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: host/dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

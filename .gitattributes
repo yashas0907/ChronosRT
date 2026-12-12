@@ -1,0 +1,6 @@
+# Source and docs are stored and checked out with LF on every platform.
+* text=auto eol=lf
+
+# Evidence files must stay byte-identical to what was fetched from the target (SHA256 in provenance).
+# CRLF and trailing spaces in them are part of the captured output, so whitespace checks are off.
+runs/** -text -whitespace

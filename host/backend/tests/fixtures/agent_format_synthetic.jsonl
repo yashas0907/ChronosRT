@@ -1,0 +1,5 @@
+{"type":"header","schema_version":1,"agent_version":"0.1.0","run_id":"fmt-fixture","label":"hand-written fixture in exact agent printf format; NOT a measurement","created_utc":"2026-12-06T00:00:00Z","platform":{"os":"SYNTHETIC","release":"0","version":"0","machine":"x86_64","hostname":"fixture","cpu_count":2,"cycles_per_sec":1000000000,"environment":"synthetic-test"},"config":{"engine":"pulse","workload":"cpu","workload_param":10000,"period_ns":1000000,"deadline_ns":500000,"iterations":3,"warmup":1,"priority":20,"priority_applied":true}}
+{"type":"sample","seq":0,"release_ns":21000000,"wake_ns":21004000,"end_ns":21204000,"latency_ns":4000,"exec_ns":199500,"response_ns":204000,"miss":0}
+{"type":"sample","seq":1,"release_ns":22000000,"wake_ns":22003000,"end_ns":22603000,"latency_ns":3000,"exec_ns":599000,"response_ns":603000,"miss":1}
+{"type":"sample","seq":2,"release_ns":23000000,"wake_ns":23005000,"end_ns":23206000,"latency_ns":5000,"exec_ns":200100,"response_ns":206000,"miss":0}
+{"type":"footer","samples":3,"misses":1,"warmup_discarded":1,"duration_ns":23206000,"status":"ok"}

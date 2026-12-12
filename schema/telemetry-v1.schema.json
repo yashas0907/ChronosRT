@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chronosrt.local/schema/telemetry-v1.schema.json",
+  "title": "ChronosRT telemetry v1 (JSON Lines)",
+  "description": "A run file is JSON Lines: exactly one 'header' record first, zero or more 'sample' records, and exactly one 'footer' record last. All *_ns values are nanoseconds; release/wake/end are relative to the run's time origin (first release minus lead time) on CLOCK_MONOTONIC. exec_ns is derived from ClockCycles() deltas converted with cycles_per_sec.",
+  "oneOf": [
+    { "$ref": "#/$defs/header" },
+    { "$ref": "#/$defs/sample" },
+    { "$ref": "#/$defs/footer" }
+  ],
+  "$defs": {
+    "header": {
+      "type": "object",
+      "required": ["type", "schema_version", "agent_version", "run_id", "label", "created_utc", "platform", "config"],
+      "properties": {
+        "type": { "const": "header" },
+        "schema_version": { "const": 1 },
+        "agent_version": { "type": "string" },
+        "run_id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "created_utc": { "type": "string" },
+        "platform": {
+          "type": "object",
+          "required": ["os", "release", "machine", "cpu_count", "cycles_per_sec", "environment"],
+          "properties": {
+            "os": { "type": "string" },
+            "release": { "type": "string" },
+            "version": { "type": "string" },
+            "machine": { "type": "string" },
+            "hostname": { "type": "string" },
+            "cpu_count": { "type": "integer", "minimum": 0 },
+            "cycles_per_sec": { "type": "integer", "minimum": 0 },
+            "environment": { "enum": ["hw", "vm", "posix-sim", "synthetic-test", "unknown"] }
+          }
+        },
+        "config": {
+          "type": "object",
+          "required": ["engine", "workload", "workload_param", "period_ns", "deadline_ns", "iterations", "warmup", "priority"],
+          "properties": {
+            "engine": { "enum": ["pulse", "nanosleep"] },
+            "workload": { "enum": ["none", "cpu", "mem", "ipc"] },
+            "workload_param": { "type": "integer", "minimum": 0 },
+            "period_ns": { "type": "integer", "minimum": 1 },
+            "deadline_ns": { "type": "integer", "minimum": 1 },
+            "iterations": { "type": "integer", "minimum": 1 },
+            "warmup": { "type": "integer", "minimum": 0 },
+            "priority": { "type": "integer", "minimum": 0 },
+            "priority_applied": { "type": "boolean" },
+            "cpu_pin": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "sample": {
+      "type": "object",
+      "required": ["type", "seq", "release_ns", "wake_ns", "end_ns", "latency_ns", "exec_ns", "response_ns", "miss"],
+      "properties": {
+        "type": { "const": "sample" },
+        "seq": { "type": "integer", "minimum": 0 },
+        "release_ns": { "type": "integer" },
+        "wake_ns": { "type": "integer" },
+        "end_ns": { "type": "integer" },
+        "latency_ns": { "type": "integer", "description": "wake - release (activation latency)" },
+        "exec_ns": { "type": "integer", "minimum": 0, "description": "workload execution time from ClockCycles()" },
+        "response_ns": { "type": "integer", "description": "end - release" },
+        "miss": { "enum": [0, 1], "description": "1 if response_ns > deadline_ns" },
+        "skipped": { "type": "integer", "minimum": 0, "description": "agent >= 0.2.0: releases before this one that got no activation of their own (coalesced timer pulses)" }
+      }
+    },
+    "footer": {
+      "type": "object",
+      "required": ["type", "samples", "misses", "warmup_discarded", "duration_ns", "status"],
+      "properties": {
+        "type": { "const": "footer" },
+        "samples": { "type": "integer", "minimum": 0 },
+        "misses": { "type": "integer", "minimum": 0 },
+        "skipped_releases": { "type": "integer", "minimum": 0, "description": "agent >= 0.2.0: sum of sample.skipped" },
+        "warmup_discarded": { "type": "integer", "minimum": 0 },
+        "duration_ns": { "type": "integer", "minimum": 0 },
+        "status": { "enum": ["ok", "error"] },
+        "error": { "type": "string" }
+      }
+    }
+  }
+}
