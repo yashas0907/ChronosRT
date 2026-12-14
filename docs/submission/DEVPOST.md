@@ -34,13 +34,13 @@ surfaces months later under load, when finding the responsible commit is expensi
 ChronosRT moves that discovery to the commit that caused it. The user is the engineer who owns a
 periodic task on QNX: they keep a baseline in the repository, and `chronos gate` blocks the merge with
 the metric, the confidence interval and the evidence. A real-time foundation such as QNX is what makes
-this worthwhile, because only a system with priorities, absolute timers and deadlines has a timing
-contract to regress against.
+this worthwhile: priorities, absolute timers and deadlines give a task a timing contract to regress
+against.
 
 ## What is new here
 
 * **The evidence is part of the result.** A verdict is tied to the telemetry hash, the target's
-  `uname` and the binary's hash computed on the target. A number without a chain is marked as such.
+  `uname` and the binary's hash computed on the target. A run without a provenance record is marked as not verified.
 * **The tool measures its own noise.** An A/A repeat sets the thresholds, so a noisy platform raises
   the bar instead of raising false alarms. Too little data gives INCONCLUSIVE, not a pass.
 * **Explanations that cannot bluff.** Chronos Intelligence uses deterministic rules, not a language
@@ -48,7 +48,7 @@ contract to regress against.
   reported that execution grew ×4.07 for a ×3 workload. That led us to find that part of the increase
   was not caused by the workload (`docs/METHODOLOGY.md`).
 * **A train graph for deadlines.** Railway timetables have shown delay spreading since the 1880s.
-  Here each activation is a train, so a stall and its backlog are visible at a glance.
+  Here each activation is a train, so a hold-up and its backlog are visible at a glance.
 
 ## How we built it
 
@@ -70,7 +70,7 @@ contract to regress against.
 | `MsgSend` / `MsgReceive` / `MsgReply` IPC workload | `agent/src/workload.c` |
 | `qcc` build for x86_64 and aarch64le | `agent/Makefile` |
 | QNX image build, deploy, on-target binary hash, bench | `scripts/qnx-vm.ps1`, `docs/QNX_RUNBOOK.md` |
-| Output captured on QNX 8.0: `uname`, `test_core` results, 15 telemetry runs with provenance | `runs/` (index in `runs/README.md`) |
+| Output captured on QNX 8.0: `uname`, `test_core` results, 11 telemetry runs with provenance | `runs/` (index in `runs/README.md`) |
 
 ## Build and run
 
@@ -90,36 +90,44 @@ a private development repository, so it does not show the day-by-day commits. Th
 
 ## Challenges
 
-Our first two agents were wrong, and genuine QNX runs showed it. After a VM stall, a periodic
-timer's pulses coalesced, so pulse *k* was not release *k*, and latencies drifted or went
-negative. Re-arming a one-shot absolute timer per release fixed the attribution. We kept the
+Our first two agents were wrong, and genuine QNX runs showed it. When our task fell
+behind in the VM, timer pulses no longer matched releases one to one, so our delay figures drifted or
+went negative. Re-arming a one-shot absolute timer per release fixed the attribution. We kept the
 flawed runs as evidence and ingest flags them. A second surprise: two identical runs differed by
 2.8 points in miss rate, and even a block bootstrap called that significant, which led to A/A
 calibration.
 
 ## Accomplishments
 
-* `test_core` passes on QNX 8.0; 15 genuine runs with provenance, the latest three with binary
+* `test_core` passes on QNX 8.0; 11 genuine runs with provenance, the latest three with binary
   identity verified on the target.
 * A workload ×3 regression is caught (exec p50 +307.1 %, exit 1) while a −1.96 pp miss-rate move is
   correctly treated as noise.
 * The product uses no external AI service and no API keys; everything runs offline.
-* CI re-verifies the hash chain of every recorded run and re-runs the regression gate on each push.
+* GitHub CI re-checks the telemetry hash of every recorded run and re-runs the regression gate on those
+  recorded runs at each push. CI does not run QNX itself.
 
 ## What we learned
 
 Timing evidence needs provenance and noise calibration as much as it needs statistics, and a
-VM's timer behaviour can dominate a deadline metric. ChronosRT now says so instead of hiding it.
+virtual machine can dominate a deadline metric. ChronosRT now says so instead of hiding it.
 
 ## What's next
 
-A physical QNX board (the aarch64le build is ready), kernel event tracing to attribute stalls,
+A physical QNX board (the aarch64le build is ready), kernel event tracing to attribute late wake-ups,
 and multi-task interference scenarios.
 
 ## Honest limits
 
-All QNX data is from a VirtualBox VM on a Hyper-V host, with 30–50 ms timer stalls. It is used
-for relative comparison only and says nothing about QNX real-time performance on hardware.
+All measurements time our own task on QNX 8.0 in a VirtualBox VM on a Windows host with Hyper-V active,
+where the task is often woken late. We use them only to compare builds of that task. They are not an
+evaluation of QNX or a claim about hardware. In the headline comparison only execution time regressed: response
+time is dominated by late wake-ups and the miss rate stayed within noise. The provenance hashes detect
+accidental changes; they are not signed.
+
+## Development note
+
+Built with the help of an AI coding assistant. The product itself calls no AI service.
 
 **Built with:** QNX SDP 8.0, qcc, C11, Python, FastAPI, SQLite, React, TypeScript, Vite,
 Tailwind CSS, VirtualBox.

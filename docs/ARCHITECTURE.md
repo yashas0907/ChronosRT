@@ -48,7 +48,7 @@ host-side unit tests; simulator output is labelled `posix-sim` and QNX builds re
 | CPU count | `_syspage_ptr->num_cpu` | `src/platform.c` |
 | Priority | `pthread_setschedparam(SCHED_FIFO)`; failure is recorded as `priority_applied=false`, never hidden | `src/platform.c` |
 | IPC workload | a server thread on its own channel; `--param` synchronous `MsgSend` / `MsgReceive` / `MsgReply` round trips per activation | `src/workload.c` |
-| Alternative engine | `clock_nanosleep(TIMER_ABSTIME)` for comparison with the pulse path | `src/engine.c` |
+| Alternative engine | `clock_nanosleep(TIMER_ABSTIME)` release, for applications that do not use pulses | `src/engine.c` |
 
 Why one-shot and not a periodic timer: genuine runs in the VM showed that after a stall, due
 expirations of a periodic timer arrive sometimes as one pulse and sometimes as a burst, and a
@@ -120,8 +120,8 @@ a different verdict from the CI gate. A test asserts this.
 
 Rules, not a model. Each finding is tagged:
 
-* **fact**: computed from recorded samples (for example "97 % of response time on misses is wake
-  latency"; "140 stall episodes over 5 ms, peak 46 ms");
+* **fact**: computed from recorded samples (for example "execution p50 63.12 → 256.98 µs,
+  +307.1 %");
 * **hypothesis**: a plausible cause that the data is consistent with but does not prove (for
   example "execution change does not track the workload size change, ×3.00 vs ×4.07");
 * **data-quality**: what limits trust (VM, config differences, missing build commit, too few

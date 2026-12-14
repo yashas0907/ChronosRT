@@ -3,7 +3,7 @@
 [![CI](https://github.com/yashas0907/ChronosRT/actions/workflows/ci.yml/badge.svg)](https://github.com/yashas0907/ChronosRT/actions/workflows/ci.yml)
 
 **Deadline regression testing for QNX real-time software.** ChronosRT measures every activation
-of a periodic task on a QNX SDP 8.0 target, proves where the numbers came from, decides with
+of a periodic task on a QNX SDP 8.0 target, records and re-checks where the numbers came from, decides with
 statistics whether a new build made timing worse, explains why in plain language, and fails CI
 when it did.
 
@@ -15,7 +15,7 @@ when it did.
 > support **relative** comparison only. They say nothing about real-time performance on physical
 > hardware.
 
-**Reviewing this for the hackathon?** The fastest route needs no QNX install: run the two commands in
+**Reviewing this for the hackathon?** The fastest route needs no QNX install: follow
 [Quick start A](#a-dashboard-with-the-recorded-qnx-evidence-no-qnx-needed), then press **Start guided
 tour**. The QNX-specific code is in [`agent/src/engine.c`](agent/src/engine.c),
 [`platform.c`](agent/src/platform.c) and [`workload.c`](agent/src/workload.c), and the output captured
@@ -32,7 +32,7 @@ Engineers need a tool that answers three questions with evidence:
    beyond a threshold, with a confidence interval that excludes zero and is larger than the noise
    between two identical runs.
 2. **Can I trust the data?** Which binary ran, on which target, and has the file been altered?
-3. **Why did it change?** Wake-up latency or execution time? A burst or a drift? A config change?
+3. **Why did it change?** Wake-up delay or execution time? A burst or a drift? A config change?
 
 ## What ChronosRT does
 
@@ -45,11 +45,11 @@ Engineers need a tool that answers three questions with evidence:
 | **CI gate** | `chronos gate` exits `0` PASS, `1` REGRESSION, `3` INCONCLUSIVE, `2` input error, and writes Markdown and JUnit XML. |
 | **Dashboard** (`host/dashboard`) | Six screens built around a **Marey train graph** of recorded activations, with a seven-step guided tour. |
 
-![Train graph of recorded activations showing a 46 ms scheduling stall on the QNX VM](docs/images/train-graph.png)
+![Train graph of our task's recorded activations in the VM: delayed wake-ups, then the backlog draining](docs/images/train-graph.png)
 
-The train graph above is drawn from recorded timestamps of run `candidate-v4` on QNX: each line
+The train graph above is drawn from recorded timestamps of our own task (run `candidate-v4`) in the VM: each line
 runs from the timer release to the thread's wake to the end of its work. Releases arrive every
-millisecond on schedule. Then a stall in the VM delays every wake by up to ~46 ms, and the backlog
+millisecond. In this window our task is held up in the VM, its wakes are delayed, and the backlog
 drains. No point is interpolated.
 
 ## Results on QNX 8.0 (VirtualBox VM, relative evidence only)
@@ -69,11 +69,10 @@ cluster against fast cluster: 63.1 to 189.3 µs, exactly ×3), but part of its s
 workload. ChronosRT flagged this itself, as the ×4.07 hypothesis above. Details:
 [docs/METHODOLOGY.md](docs/METHODOLOGY.md#reading-the-headline-number).
 
-What the data also shows, as reported by Chronos Intelligence for `candidate-v4`: 83.4 % of
-activations miss the 1 ms deadline, and on misses ~97 % of response time is **wake-up latency**,
-not execution. 140 stall episodes over 5 ms occur, peaking at 46 ms. At a 10 ms period
-(`period10ms-v3`) the miss rate falls to 14.5 % but stalls remain. These are properties of this
-VM on a Hyper-V host, which is exactly why ChronosRT labels VM data "relative only".
+**What these numbers are.** They time our own benchmark task, build against build, on one VM. Most of
+its activations miss the 1 ms deadline because the task often wakes late in this VirtualBox-on-Hyper-V
+setup. They are not an evaluation of QNX, its timers or its scheduler, and they are not compared with
+any other operating system. ChronosRT labels VM data "relative only" for this reason.
 
 ## Quick start
 
@@ -122,7 +121,7 @@ Full steps in [docs/QNX_RUNBOOK.md](docs/QNX_RUNBOOK.md):
 .\scripts\qnx-vm.ps1 keygen        # project SSH key in vm\keys (git-ignored; ~/.ssh untouched)
 .\scripts\qnx-vm.ps1 image         # mkqnximage --type=vbox
 .\scripts\qnx-vm.ps1 up
-.\scripts\qnx-vm.ps1 build-agent   # qcc, x86_64 + aarch64le
+.\scripts\qnx-vm.ps1 build-agent   # qcc, x86_64 (the VM target)
 .\scripts\qnx-vm.ps1 deploy        # scp + verify binary SHA256 on target
 .\scripts\qnx-vm.ps1 suite -Tag v5 # test_core on QNX, then baseline / repeat / candidate benches
 .\scripts\qnx-vm.ps1 demo          # load runs\ into data\demo.db
@@ -147,7 +146,7 @@ Full steps in [docs/QNX_RUNBOOK.md](docs/QNX_RUNBOOK.md):
 agent/            C11 QNX measurement agent: Makefile, src/, include/, tests/test_core.c
 schema/           telemetry-v1 JSON Schema (JSON Lines: header, samples, footer)
 host/backend/     Python package `chronosrt`: ingest, stats, compare, provenance, insights,
-                  reports, SQLite store, FastAPI, `chronos` CLI (60 pytest tests)
+                  reports, SQLite store, FastAPI, `chronos` CLI (61 pytest tests)
 host/dashboard/   React 19 + TypeScript + Vite + Tailwind 4, hand-built SVG charts (18 Vitest tests)
 scripts/          qnx-vm.ps1: VM lifecycle, build, deploy, bench with provenance, doctor
 runs/             genuine QNX output only, never edited by hand
@@ -160,22 +159,22 @@ docs/             architecture, methodology, reference, runbook, images
 |---|---|
 | Agent cross-compiles with `qcc` (SDP 8.0) for x86_64 and aarch64le, `-Wall -Wextra`, no warnings | verified |
 | `test_core` unit tests executed **on QNX 8.0** | passed, output in `runs/*-test_core-on-qnx.txt` |
-| Benchmarks executed on QNX 8.0 | 15 runs in `runs/`, each with a provenance record and telemetry SHA256 (6 from agents 0.1/0.2 kept as flawed evidence and flagged at ingest) |
+| Benchmarks executed on QNX 8.0 | 11 runs in `runs/`, each with a provenance record and telemetry SHA256 (4 from agents 0.1/0.2 kept as flawed evidence and flagged at ingest) |
 | Agent binary SHA256 verified on the target | the 3 agent-0.3.1 runs (`*-v4`); earlier runs predate this check |
-| Backend tests | 60 passed |
+| Backend tests | 61 passed |
 | Dashboard tests and production build | 18 passed; build succeeds |
 | CLI, API and dashboard verdicts | one shared evaluation path; agreement covered by tests |
 | Physical QNX hardware | **not tested**: no board available |
 
 ## Known limitations
 
-* **VM only.** All QNX data comes from VirtualBox on a Hyper-V host, with timer stalls of
-  30–50 ms. Use it for relative comparison only.
+* **VM only.** All QNX data comes from VirtualBox on a Hyper-V host, where our task is often
+  woken late. Use it for relative comparison only.
 * **No physical hardware run yet.** The agent cross-compiles for aarch64le but has only executed
   on x86_64 in the VM.
 * **`ClockCycles()` rate** is read from the system page; on x86_64 it may vary between boots.
   Compare runs from the same boot or board; ChronosRT warns when `cycles_per_sec` differs.
-* **No kernel tracing yet.** TraceEvent / System Profiler integration would attribute stalls to
+* **No kernel tracing yet.** TraceEvent / System Profiler integration would attribute late wake-ups to
   interrupts or other threads; it is planned, not built.
 * **Statistics** assume the run is long enough: fewer than 30 samples gives INCONCLUSIVE. Block
   bootstrap handles autocorrelation within a run, but not drift between boots; use an A/A repeat.

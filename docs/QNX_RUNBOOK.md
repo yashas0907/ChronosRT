@@ -4,7 +4,7 @@
 
 > **SSH note (verified):** QNX 8.0's sshd offers only `aes*-ctr` ciphers. With the default MAC, Windows OpenSSH 9.5 fails with `Corrupted MAC on input`. `scripts\qnx-vm.ps1` therefore pins `-c aes128-ctr -o MACs=hmac-sha2-256`. Use the same options for a manual `ssh`/`scp`.
 >
-> **Hypervisor note (verified):** with Hyper-V/Memory Integrity enabled (they were left unchanged), VirtualBox runs on Hyper-V via NEM (`VT-x is not available`, so it falls back to NEM). QNX boots and runs fine. Timer wake-ups, however, show stalls of 30–50 ms, so VM numbers are for relative comparison only.
+> **Hypervisor note (verified):** with Hyper-V/Memory Integrity enabled (they were left unchanged), VirtualBox runs on Hyper-V via NEM (`VT-x is not available`, so it falls back to NEM). QNX boots and runs fine. Our task is often woken late in this setup, so VM numbers are for relative comparison only.
 
 All commands run from the repository root in Windows PowerShell. `scripts\qnx-vm.ps1` wraps them, and the raw equivalents are shown alongside.
 
@@ -128,7 +128,6 @@ If `ip` fails:
 .\scripts\qnx-vm.ps1 bench -Label smoke     -AgentArgs '--engine=pulse --workload=cpu --param=20000 --period-us=1000 --iterations=200 --warmup=20'
 .\scripts\qnx-vm.ps1 bench -Label baseline  -AgentArgs '--engine=pulse --workload=cpu --param=20000 --period-us=1000 --deadline-us=1000 --iterations=5000 --warmup=100 --priority=50'
 .\scripts\qnx-vm.ps1 bench -Label candidate -AgentArgs '--engine=pulse --workload=cpu --param=40000 --period-us=1000 --deadline-us=1000 --iterations=5000 --warmup=100 --priority=50'
-.\scripts\qnx-vm.ps1 bench -Label ipc       -AgentArgs '--engine=pulse --workload=ipc --param=100 --period-us=1000 --iterations=5000 --warmup=100 --priority=50'
 ```
 
 **What `bench` does:**

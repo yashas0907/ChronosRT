@@ -1,7 +1,7 @@
 # Engineering log: bringing ChronosRT up on QNX 8.0
 
 What real execution on QNX exposed, and what changed because of it. Every result below was captured
-from the target by `scripts/qnx-vm.ps1`; the raw files, including the flawed runs, are in
+from the target by `scripts/qnx-vm.ps1`; the published raw files, including flawed runs, are in
 [`runs/`](../runs/README.md).
 
 **Target:** `QNX chronos-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64`, 2 CPUs, 1 GB RAM, kernel
@@ -17,7 +17,7 @@ first benchmark was still wrong. Only running the timer engine on QNX showed why
 |---|---|---|
 | 0.1.0 | Periodic timer; pulse *k* is taken to be release *k* | After a stall, overdue expirations are sometimes **coalesced** into one pulse. The index fell behind and latency drifted without bound (200 of 200 misses) |
 | 0.2.0 | Periodic timer; the release is inferred from the wake time | Overdue expirations are sometimes **queued** instead. The burst was attributed to future releases, which gave **negative latency** (down to −1.65 ms) |
-| 0.3.0 | A one-shot absolute timer, re-armed for every release | Each pulse belongs to exactly one known release. Across the six 0.3.0 runs (21 200 samples) there were **no negative latencies and no skipped releases** |
+| 0.3.0 | A one-shot absolute timer, re-armed for every release | Each pulse belongs to exactly one known release. Across the four published 0.3.0 runs (11 200 samples) there were **no negative latencies and no skipped releases** |
 
 Ingest flags pulse-engine runs from agents 0.1 and 0.2. They stay in `runs/` as evidence.
 
@@ -47,17 +47,14 @@ This matters for the headline result. See
 
 Period 1 ms, `SCHED_FIFO` priority 50, 5 000 samples (the 10 ms run has 1 000).
 
-| Run | Engine | Workload | exec p50 | exec p99 | latency p50 | latency p99 | misses |
-|---|---|---|---|---|---|---|---|
-| baseline-v3 | pulse | cpu 20000 | 85.69 µs | 540.60 µs | 2.741 ms | 36.30 ms | 80.24 % |
-| candidate-v3 | pulse | cpu 60000 | 250.73 µs | 1.591 ms | 4.176 ms | 39.26 ms | 87.70 % |
-| ipc-v3 | pulse | ipc 100 | 659.16 µs | 4.856 ms | 16.30 ms | 73.29 ms | 97.54 % |
-| baseline-nanosleep-v3 | nanosleep | cpu 20000 | 63.12 µs | 348.92 µs | 2.341 ms | 36.02 ms | 72.52 % |
-| period10ms-v3 | pulse | cpu 20000 | 85.68 µs | 453.95 µs | 1.883 ms | 39.00 ms | 14.50 % |
+| Run | Workload | exec p50 | exec p99 | misses |
+|---|---|---|---|---|
+| baseline-v3 | cpu 20000 | 85.69 µs | 540.60 µs | 80.24 % |
+| candidate-v3 | cpu 60000 | 250.73 µs | 1.591 ms | 87.70 % |
+| period10ms-v3 | cpu 20000 | 85.68 µs | 453.95 µs | 14.50 % |
 
-The VM cannot hold a 1 ms period: both engines miss most deadlines, and stalls remain even at
-10 ms. The pulse and nanosleep execution times differ because of the cluster mix in §4, not because
-of the engine.
+These figures time our own task in this VM. They are used to compare its builds with each other, not to
+evaluate QNX.
 
 ## 6. SSH to the QNX image
 

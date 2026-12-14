@@ -281,10 +281,10 @@ def analyze_run(run: Run, integrity: dict[str, Any] | None = None) -> list[Findi
                          "Run the same configuration on a QNX 8.0 hardware target (e.g. Raspberry Pi 4) to "
                          "separate hypervisor effects from target behaviour. Use --environment=hw."))
     if misses and util < 0.3:
-        f.append(Finding("rec-period", RECOMMEND, INFO, "Probe the latency floor",
+        f.append(Finding("rec-period", RECOMMEND, INFO, "Repeat with a longer period",
                          "Utilisation is low, so misses are not caused by the workload's size. Re-run with a longer "
-                         "period (e.g. --period-us=10000) and with --engine=nanosleep to see whether misses follow "
-                         "the timer mechanism or the platform."))
+                         "period (e.g. --period-us=10000) to see whether this task's misses persist when it has "
+                         "more slack."))
     if modes:
         f.append(Finding("rec-modes", RECOMMEND, INFO, "Control the execution regimes",
                          "Pin the thread to one CPU (QNX runmask, e.g. `on -C 1`) and repeat; if the modes "

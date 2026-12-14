@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -57,9 +59,19 @@ class DuplicateRunError(Exception):
     pass
 
 
+def _locked(method):
+    """Serialise access: API requests run in a thread pool and share one SQLite connection."""
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return wrapper
+
+
 class RunStore:
     def __init__(self, path: str | Path):
         self.path = str(path)
+        self._lock = threading.RLock()
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(self.path, check_same_thread=False)
@@ -87,6 +99,7 @@ class RunStore:
             self._conn.rollback()
             raise
 
+    @_locked
     def add_run(self, run: Run, integrity: dict[str, Any] | None = None) -> dict[str, Any]:
         summary = summarize(run)
         if integrity is None:
@@ -111,6 +124,7 @@ class RunStore:
             )
         return self.get_run_meta(run.run_id)  # type: ignore[return-value]
 
+    @_locked
     def list_runs(self) -> list[dict[str, Any]]:
         rows = self._conn.execute(
             "SELECT run_id, label, environment, os, created_utc, ingested_utc, summary_json, header_json, integrity_json"
@@ -118,6 +132,7 @@ class RunStore:
         ).fetchall()
         return [self._meta(r) for r in rows]
 
+    @_locked
     def get_run_meta(self, run_id: str) -> dict[str, Any] | None:
         r = self._conn.execute(
             "SELECT run_id, label, environment, os, created_utc, ingested_utc, summary_json, header_json, footer_json, sha256,"
@@ -153,11 +168,13 @@ class RunStore:
             "summary": json.loads(r["summary_json"]),
         }
 
+    @_locked
     def get_integrity(self, run_id: str) -> dict[str, Any] | None:
         r = self._conn.execute("SELECT integrity_json FROM runs WHERE run_id = ?", (run_id,)).fetchone()
         return json.loads(r[0] or "{}") if r else None
 
     # ---- CI gate history ------------------------------------------------------
+    @_locked
     def add_gate(self, baseline: str, candidate: str, verdict: str, exit_code: int, source: str,
                  summary: str, result: dict[str, Any]) -> dict[str, Any]:
         with self._tx() as c:
@@ -168,22 +185,26 @@ class RunStore:
             gid = cur.lastrowid
         return self.list_gates(gate_id=gid)[0]
 
+    @_locked
     def clear_gates(self, source: str) -> None:
         with self._tx() as c:
             c.execute("DELETE FROM gates WHERE source = ?", (source,))
 
+    @_locked
     def get_gate(self, gate_id: int) -> dict[str, Any] | None:
         r = self._conn.execute("SELECT result_json FROM gates WHERE id = ?", (gate_id,)).fetchone()
         if r is None:
             return None
         return {**self.list_gates(gate_id=gate_id)[0], "result": json.loads(r[0])}
 
+    @_locked
     def list_gates(self, gate_id: int | None = None) -> list[dict[str, Any]]:
         q = "SELECT id, created_utc, baseline, candidate, verdict, exit_code, source, summary FROM gates"
         rows = (self._conn.execute(q + " WHERE id = ?", (gate_id,)) if gate_id is not None
                 else self._conn.execute(q + " ORDER BY id DESC")).fetchall()
         return [dict(x) for x in rows]
 
+    @_locked
     def load_run(self, run_id: str) -> Run | None:
         r = self._conn.execute(
             "SELECT id, header_json, footer_json, sha256 FROM runs WHERE run_id = ?", (run_id,)
@@ -200,6 +221,7 @@ class RunStore:
             "SELECT summary_json FROM runs WHERE id = ?", (r["id"],)).fetchone()[0]).get("warnings", [])
         return run
 
+    @_locked
     def delete_run(self, run_id: str) -> bool:
         with self._tx() as c:
             cur = c.execute("DELETE FROM runs WHERE run_id = ?", (run_id,))

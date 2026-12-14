@@ -56,7 +56,7 @@ React dashboard and CI. Diagram: `docs/ARCHITECTURE.md`. Analysis never runs on 
 
 ## 7. What's new
 
-* **Marey train graph** for real-time activations: stalls and backlog become visible.
+* **Marey train graph** for real-time activations: delays and backlog become visible.
 * **Block bootstrap + A/A calibration** in a CI gate: fewer false alarms from platform noise.
   On genuine data, a classic bootstrap flagged a false improvement; the block bootstrap did not.
 * **Binary provenance** checked on the target, not assumed.
@@ -70,17 +70,16 @@ React dashboard and CI. Diagram: `docs/ARCHITECTURE.md`. Analysis never runs on 
 | v4 A/A (identical) | PASS. Exit 0 |
 | v4 workload ×3, A/A-calibrated | REGRESSION: exec p50 +307.1 %, p99 +161.9 %; miss change −1.96 pp correctly treated as noise. Exit 1 |
 
-97 % of response time on misses is wake latency: the VM's stalls (up to 46 ms), which ChronosRT
-labels as such.
+All figures time our own task in one VM, build against build. They are not an evaluation of QNX.
 
 ## 9. Impact
 
 * Catches timing regressions before they ship, in the same CI that runs functional tests.
-* Makes timing evidence auditable: which binary, which target, unaltered.
+* Makes timing evidence auditable: which binary, which target, and whether the file changed.
 * Free and offline: MIT licence, no API keys, no data leaves the machine.
 
 ## 10. Limitations and next steps
 
 * VM only so far; next is a physical board (aarch64le build is ready).
-* Integrate QNX kernel event tracing (TraceEvent / System Profiler) to attribute stalls.
+* Integrate QNX kernel event tracing (TraceEvent / System Profiler) to attribute late wake-ups.
 * Multi-task interference scenarios; linking real application jobs in place of synthetic workloads.

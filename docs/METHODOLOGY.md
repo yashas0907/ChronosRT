@@ -18,7 +18,7 @@ each activation *k* it records, on the target:
 
 Derived per activation:
 
-* **wake latency** = *w_k − r_k*: timer delivery plus scheduling delay;
+* **wake latency** = *w_k − r_k*: how late our task started, from all causes together;
 * **response time** = *f_k − r_k*;
 * **deadline miss** when response time > *D*;
 * run-level: miss rate, longest run of consecutive misses, release interval jitter.
@@ -80,7 +80,7 @@ same block positions for every metric and for the miss indicator, so all interva
 coherent resample. The seed makes every verdict reproducible bit for bit, so the API can safely
 cache evaluations.
 
-Measured effect on genuine QNX data: for the wake-latency p99 change between two identical runs,
+Measured effect on our recorded task: for the change in its wake-delay p99 between two identical runs,
 the classic bootstrap gave [−3.47, −0.29] ms (a false "improvement") and the block bootstrap gave
 [−5.87, +1.52] ms (no change).
 
@@ -131,10 +131,10 @@ Deterministic rules over recorded samples. Each finding is labelled:
 
 | Kind | Meaning | Example from genuine data |
 |---|---|---|
-| fact | computed from the samples | "Misses are dominated by activation latency: 97 % of response time on misses" |
+| fact | computed from the samples | "Execution p50 63.12 → 256.98 µs (+307.1 %)" |
 | hypothesis | consistent with the data, not proven by it | "Execution change does not track the workload size change (×3.00 vs ×4.07)" |
 | data quality | limits on trust | "Measured in a virtual machine" |
-| recommendation | the measurement that would settle a hypothesis | "Repeat on physical hardware"; "Probe the latency floor with a longer period" |
+| recommendation | the measurement that would settle a hypothesis | "Repeat on physical hardware"; "Repeat with a longer period" |
 
 ChronosRT never states a cause as fact unless it is measured. Wording like "consistent with" and
 "likely" marks a hypothesis, and the dashboard draws hypotheses in a separate dashed panel.
@@ -148,9 +148,11 @@ for the Overview verdict.
 
 ## 5. Limitations and caveats
 
+* **Scope.** The published runs time ChronosRT's own task. They do not evaluate the QNX RTOS, its timers,
+  scheduler or message passing, and make no comparison with another operating system.
 * **VM timing is not real-time evidence.** Every QNX run in `runs/` was measured in VirtualBox
-  7.2 running on Hyper-V (NEM), where timer wake-ups stall by 30–50 ms. Absolute numbers (83 %
-  misses at 1 ms) describe this VM, not QNX. Use them only to compare builds measured under the
+  7.2 running on Hyper-V (NEM), where our task is often woken late. Absolute numbers (83 %
+  misses at 1 ms) describe our task in this VM, not QNX. Use them only to compare builds measured under the
   same conditions.
 * **Physical hardware is untested.** The agent cross-compiles for aarch64le, but no board was
   available.

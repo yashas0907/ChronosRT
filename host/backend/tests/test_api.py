@@ -69,3 +69,16 @@ def test_delete(client):
     _post(client, run_id="d")
     assert client.delete("/api/runs/d").status_code == 204
     assert client.get("/api/runs/d").status_code == 404
+
+
+def test_concurrent_reads_do_not_mix_results(client):
+    """Requests run in a thread pool on one SQLite connection; results must never cross over."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    for i in range(6):
+        assert _post(client, run_id=f"r{i}", n=200).status_code == 201
+    urls = ["/api/runs", "/api/overview", "/api/runs/r0", "/api/runs/r1/timeline?count=48&buckets=240"]
+    expected = {u: client.get(u).text for u in urls}
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(lambda u: (u, client.get(u)), urls * 75))
+    assert all(r.status_code == 200 and r.text == expected[u] for u, r in got)

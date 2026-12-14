@@ -122,7 +122,7 @@ pres.addSection({ title: "Problem" });
   const rows = [
     ["No crash", K.late, "A timing regression passes functional tests. It shows up later, as missed deadlines in the field."],
     ["2.8 pp", K.caution, "Two identical QNX runs on our VM differed by 2.8 points in miss rate. Noise can look like a regression."],
-    ["Which build?", K.unsure, "Timing numbers rarely prove which binary ran, on which target, and that the data is unaltered."],
+    ["Which build?", K.unsure, "Timing numbers rarely prove which binary ran, on which target, and whether the data has changed."],
   ];
   rows.forEach(([big, col, body], i) => {
     const y = 3.35 + i * 0.95;
@@ -132,8 +132,8 @@ pres.addSection({ title: "Problem" });
   text(s, "Yashas P. Phatak · open source, MIT licence", 0.6, 6.35, 6.4, 0.3, { fontSize: 12, color: K.faint });
 
   frame(s, 7.35, 0.95, 5.4, 4.263);
-  s.addImage({ path: IMG("train-graph.png"), x: 7.35, y: 0.95, w: 5.4, h: 4.263, altText: "Train graph of recorded activations from run candidate-v4 on QNX 8.0: a VM stall pushes thread wake-ups up to 46 ms late, then the backlog drains.", objectName: "train-graph" });
-  text(s, "Train graph of recorded activations, run candidate-v4 on QNX 8.0: releases every 1 ms, then a VM stall delays wake-ups by up to 46 ms and the backlog drains. Nothing is interpolated.",
+  s.addImage({ path: IMG("train-graph.png"), x: 7.35, y: 0.95, w: 5.4, h: 4.263, altText: "Train graph of recorded activations from run candidate-v4 on QNX 8.0: our task is held up in the VM, its wake-ups are delayed, then the backlog drains.", objectName: "train-graph" });
+  text(s, "Train graph of our task's recorded activations, run candidate-v4 in the QNX 8.0 VM: releases every 1 ms, delayed wake-ups, then the backlog drains. Nothing is interpolated.",
     7.35, 5.35, 5.4, 0.75, { fontSize: 12, color: K.muted });
   s.addNotes("Real-time regressions don't crash. A build gets slower, passes every functional test, and misses deadlines in the field. Timing data is also noisy: two identical runs on our QNX VM differed by 2.8 points in miss rate. And timing numbers rarely say which binary ran where. ChronosRT answers all three with evidence. The picture is real recorded data from QNX 8.0 in a VM, not a mock-up.");
 }
@@ -230,7 +230,7 @@ pres.addSection({ title: "QNX" });
   card(s, 8.2, 5.0, 4.53, 1.3, { fill: K.sheet2, name: "lesson" });
   text(s, [
     { text: "Found on real QNX runs: ", options: { bold: true, color: K.caution } },
-    { text: "after VM stalls, periodic-timer pulses coalesced, so agents 0.1 and 0.2 mis-attributed releases. 0.3 re-arms one timer per release. The flawed runs are kept as evidence.", options: { color: K.ink } },
+    { text: "when our task fell behind, agents 0.1 and 0.2 matched timer pulses to the wrong releases. 0.3 re-arms one timer per release. The flawed runs are kept as evidence.", options: { color: K.ink } },
   ], 8.38, 5.1, 4.2, 1.15, { fontSize: 13 });
   s.addNotes("The agent is QNX-native: a timer pulse into MsgReceive on a private channel, a one-shot absolute timer per release, ClockCycles for execution time, SCHED_FIFO, and a message-passing IPC workload. It cross-compiles with qcc for x86_64 and aarch64le with no warnings. On the right, genuine output from the target: QNX 8.0, unit tests passing, binary hash matching. Our first two agents were wrong, and real QNX runs showed it.");
 }
@@ -300,7 +300,7 @@ pres.addSection({ title: "Methodology" });
   const cx = 6.95, cw = 5.78, cy = 1.65, ch = 4.95;
   card(s, cx, cy, cw, ch, { name: "ci-card" });
   eyebrow(s, "Why a block bootstrap", cx + 0.25, cy + 0.2, 5.2);
-  text(s, "Wake latency p99, two identical QNX runs (A/A): 95 % CI of the change", cx + 0.25, cy + 0.52, 5.3, 0.55, { fontSize: 14, bold: true });
+  text(s, "Our task's wake delay p99, two identical runs (A/A): 95 % CI of the change", cx + 0.25, cy + 0.52, 5.3, 0.55, { fontSize: 14, bold: true });
   // axis: -7 .. +3 ms
   const x0 = cx + 0.45, span = 4.9, lo = -7, hi = 3;
   const X = (v) => x0 + ((v - lo) / (hi - lo)) * span;
@@ -316,9 +316,9 @@ pres.addSection({ title: "Methodology" });
   };
   bar(cy + 1.75, -3.47, -0.29, K.caution, "Classic bootstrap  [−3.47, −0.29] ms", "▲ Excludes 0: a false “improvement”");
   bar(cy + 2.85, -5.87, 1.52, K.ontime, "Circular block bootstrap, blocks of 71  [−5.87, +1.52] ms", "● Spans 0: no change");
-  text(s, "A stall hits many consecutive activations. Resampling blocks of ⌈√n⌉ activations keeps bursts together, with a fixed seed so every verdict is reproducible.",
+  text(s, "One hold-up hits many consecutive activations. Resampling blocks of ⌈√n⌉ activations keeps bursts together, with a fixed seed so every verdict is reproducible.",
     cx + 0.25, cy + 3.95, 5.3, 0.85, { fontSize: 13, color: K.muted });
-  s.addNotes("Real-time samples are autocorrelated: one stall hits forty activations. On genuine QNX data, a classic bootstrap called two identical runs different. The circular block bootstrap did not. Then we calibrate on an A/A repeat: thresholds rise to twice the measured run-to-run noise.");
+  s.addNotes("Real-time samples are autocorrelated: one hold-up hits forty activations. On genuine QNX data, a classic bootstrap called two identical runs different. The circular block bootstrap did not. Then we calibrate on an A/A repeat: thresholds rise to twice the measured run-to-run noise.");
 }
 
 // ---------- 7. Findings ----------
@@ -361,9 +361,9 @@ pres.addSection({ title: "Findings" });
   card(s, 0.6, 5.55, 12.1, 1.15, { fill: K.sheet2, line: K.caution, name: "vm-disclosure" });
   text(s, [
     { text: "◐ Measured in a VM, relative evidence only. ", options: { bold: true, color: K.caution } },
-    { text: "In candidate-v4, 83.4 % of activations miss the 1 ms deadline, 97 % of response time on misses is wake-up latency, and 140 stalls over 5 ms peak at 46 ms. These are properties of VirtualBox on Hyper-V, not of QNX. No physical-hardware real-time claim is made.", options: { color: K.ink } },
+    { text: "Every figure times our own task, build against build, in VirtualBox on Hyper-V. Most activations miss the 1 ms deadline because the task often wakes late in this VM. This is not an evaluation of QNX, and no physical-hardware real-time claim is made.", options: { color: K.ink } },
   ], 0.85, 5.63, 11.6, 1.0, { fontSize: 14, valign: "middle" });
-  s.addNotes("All numbers are from runs in the repository, QNX 8.0 in a VM. The v3 workload change regressed execution by 193 percent at the median. Two identical v4 runs pass, even though their miss rate moved almost three points: that is noise. With A/A calibration, the v4 candidate still regresses, plus 307 percent at the median, while its small miss-rate change is correctly ignored. The high miss rate itself is the VM's timer stalls, and we say so.");
+  s.addNotes("All numbers are from runs in the repository, QNX 8.0 in a VM. The v3 workload change regressed execution by 193 percent at the median. Two identical v4 runs pass, even though their miss rate moved almost three points: that is noise. With A/A calibration, the v4 candidate still regresses, plus 307 percent at the median, while its small miss-rate change is correctly ignored. The miss rate is high because our task often wakes late in this VM, and we say so. None of this evaluates QNX itself.");
 }
 
 // ---------- 8. Intelligence ----------
@@ -425,9 +425,9 @@ pres.addSection({ title: "Impact" });
 {
   const s = content("Impact and future scope", "Timing evidence you can gate on", "Impact");
   const cols = [
-    ["Impact", K.ontime, ["Catches deadline regressions in the same CI that runs functional tests", "Makes timing evidence auditable: which binary, which target, unaltered", "Free and offline: MIT licence, no API keys, no data leaves the machine"]],
-    ["Honest limits", K.caution, ["All QNX data so far comes from a VirtualBox VM on Hyper-V", "Physical QNX hardware is not yet tested", "Stalls are detected, not yet attributed to a cause"]],
-    ["Next", K.improve, ["Run on a physical QNX board; the aarch64le build is ready", "Attribute stalls with QNX kernel event tracing (TraceEvent)", "Multi-task interference; link real application jobs in place of workloads"]],
+    ["Impact", K.ontime, ["Catches deadline regressions in the same CI that runs functional tests", "Makes timing evidence auditable: which binary, which target, and whether the file changed", "Free and offline: MIT licence, no API keys, no data leaves the machine"]],
+    ["Honest limits", K.caution, ["All QNX data so far comes from a VirtualBox VM on Hyper-V", "Physical QNX hardware is not yet tested", "Late wake-ups are detected, not yet attributed to a cause"]],
+    ["Next", K.improve, ["Run on a physical QNX board; the aarch64le build is ready", "Attribute late wake-ups with QNX kernel event tracing (TraceEvent)", "Multi-task interference; link real application jobs in place of workloads"]],
   ];
   cols.forEach(([hd, col, items], i) => {
     const x = 0.6 + i * 4.1, y = 1.65, w = 3.9, hgt = 3.2;
@@ -438,7 +438,7 @@ pres.addSection({ title: "Impact" });
   });
   text(s, "Measured on QNX. Verified. Explained. Enforced in CI.", 0.6, 5.2, 12.1, 0.6, { fontFace: HEAD, fontSize: 26, bold: true, color: K.signal });
   text(s, "Open source under the MIT licence. Architecture, methodology, CLI and API reference, and the QNX VM runbook are in docs/.", 0.6, 5.95, 12.1, 0.5, { fontSize: 14, color: K.muted });
-  s.addNotes("ChronosRT turns timing from a hunch into evidence. What it does not yet do, we say plainly: our QNX data is from a VM, and hardware is next, together with kernel event tracing to attribute stalls.");
+  s.addNotes("ChronosRT turns timing from a hunch into evidence. What it does not yet do, we say plainly: our QNX data is from a VM, and hardware is next, together with kernel event tracing to attribute late wake-ups.");
 }
 
 (async () => {

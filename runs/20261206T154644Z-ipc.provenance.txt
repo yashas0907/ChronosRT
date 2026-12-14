@@ -1,9 +1,0 @@
-host_utc=2026-12-06T15:46:54.6160356Z
-environment=vm
-vm_platform=VirtualBox (mkqnximage --type=vbox)
-chronosrt_commit=ced8da1
-jsonl_sha256=d6dc728f483b596488bfdc6a948b81fcb387f0a45091d2f805096fc55ae20518
-target_ip=192.168.56.101
-agent_exit=0
-agent_command=/data/chronosrt/chronos-agent --engine=pulse --workload=ipc --param=100 --period-us=1000 --deadline-us=1000 --iterations=5000 --warmup=100 --priority=50 --environment=vm --label=ipc --run-id=20261206T154644Z-ipc --out=/data/chronosrt/20261206T154644Z-ipc.jsonl
-target_uname=QNX chronos-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64

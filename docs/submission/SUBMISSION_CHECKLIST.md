@@ -38,7 +38,7 @@ Deadline: before **16 Dec 2026, 12:30 AM IST**. Feature freeze: 10 Dec.
 - [ ] `git status` clean; nothing from `vm/`, `data/`, `.env*` or `*.db` tracked.
 - [ ] `git ls-files | Select-String -Pattern 'key|pem|\.db|\.env'` shows no secrets.
 - [ ] README images render (`docs/images/*.png`).
-- [ ] `runs/` contains all 15 benchmark runs with their `.provenance.txt` files, plus the test_core captures.
+- [ ] `runs/` contains all 11 published benchmark runs with their `.provenance.txt` files, plus the test_core captures.
 
 ## Re-run before submitting
 

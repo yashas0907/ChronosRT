@@ -25,9 +25,9 @@ the right ran late. A small orange tick on the END row marks each activation's d
 
 Why this form and not a latency line chart:
 
-* **It shows causality, not just magnitude.** In the recorded QNX VM runs the graph makes a
-  scheduling stall unmistakable: releases continue on schedule while every wake piles up ~46 ms
-  later, then the backlog drains. A percentile chart only says "p99 is 36 ms".
+* **It shows causality, not just magnitude.** In our task's recorded VM runs the graph makes a
+  hold-up unmistakable: releases continue on schedule while the wakes pile up, then the backlog
+  drains. A percentile chart shows one number and hides that sequence.
 * **It separates the two halves of response time.** The RELEASE→WAKE segment is wake latency,
   the WAKE→END segment is execution. Chronos Intelligence reports which one dominates; the graph
   shows it.
