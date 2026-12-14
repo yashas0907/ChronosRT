@@ -21,6 +21,9 @@ tour**. The QNX-specific code is in [`agent/src/engine.c`](agent/src/engine.c),
 [`platform.c`](agent/src/platform.c) and [`workload.c`](agent/src/workload.c), and the output captured
 on QNX is in [`runs/`](runs/README.md).
 
+**Codelab:** [write a real-time periodic task on QNX 8.0, and fail the build when it misses a
+deadline](codelab/periodic-task/README.md). About 35 minutes, on any QNX 8.0 target.
+
 ## Why
 
 A real-time regression rarely shows up as a crash. A build that is 3× slower in its median
